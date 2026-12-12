@@ -75,4 +75,7 @@ case ":${PATH}:" in
 		;;
 esac
 echo
-echo "Abra a CLI com: apex"
+case ":${PATH}:" in
+	*":${INSTALL_DIR}:"*) echo "Abra a CLI com: apex" ;;
+	*) echo "Abra agora com: ${INSTALL_DIR}/apex (ou adicione ao PATH e use: apex)" ;;
+esac
