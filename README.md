@@ -44,6 +44,7 @@ apex keys revoke <id>
 apex admin accounts
 apex admin activate --email user@x --modes light,hard,max
 apex admin modes --email user@x --modes light   # define exatamente; modes vazio bloqueia
+apex activate APX-XXXX-XXXX-XXXX               # resgata o código gerado no dashboard
 ```
 
 `apex keys issue`, `apex admin` e `apex keys admin-list` exigem `APEX_ADMIN_TOKEN` no
@@ -107,7 +108,7 @@ Os binários deste release são builds de teste (`--dev`), com contas simuladas.
 | macOS Intel | `apex-darwin-x64` |
 | Linux x64 | `apex-linux-x64` |
 | Linux ARM64 | `apex-linux-arm64` |
-| npm tarball | `apex-cli-backend-0.1.3.tgz` |
+| npm tarball | `apex-cli-backend-0.1.4.tgz` |
 | Verificação | `SHA256SUMS` |
 
 Links em [Releases](https://github.com/LckOFc/apex-cli-backend/releases).
@@ -124,14 +125,14 @@ Ou sem registry:
 
 ```bash
 # npm 12 bloqueia URL remota por padrão: baixe e instale do arquivo
-curl -fL -o apex-cli-backend-0.1.3.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.3/apex-cli-backend-0.1.3.tgz
-npm install -g ./apex-cli-backend-0.1.3.tgz
+curl -fL -o apex-cli-backend-0.1.4.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.4/apex-cli-backend-0.1.4.tgz
+npm install -g ./apex-cli-backend-0.1.4.tgz
 ```
 
 Se preferir a URL direta, o npm 12 exige `--allow-remote=all`:
 
 ```bash
-npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.3/apex-cli-backend-0.1.3.tgz
+npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.4/apex-cli-backend-0.1.4.tgz
 ```
 
 ## Verificar integridade
