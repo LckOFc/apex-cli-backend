@@ -38,7 +38,14 @@ apex update             # baixa, confere o SHA256 e troca o binário
 apex uninstall          # remove o binário
 apex uninstall --purge  # remove também a configuração (pede --yes)
 apex connect env --host https://seu-servidor --key apx-...   # grava ~/.config/apex/env.sh
+apex keys issue --email user@x --product apex-cli --modes light,hard --days 30
+apex keys list
+apex keys revoke <id>
 ```
+
+`apex keys issue` exige `APEX_ADMIN_TOKEN` no servidor e no cliente. A chave `apx_...`
+aparece uma vez, é guardada por hash, tem produto, modos, validade e revogação. O
+`apex keys list` mostra só o prefixo e os metadados.
 
 O `apex connect env` escreve `OPENAI_BASE_URL`/`OPENAI_API_KEY` para qualquer cliente
 OpenAI-compatible; ele faz backup do arquivo antes, tem `--dry-run` e `--uninstall`.
@@ -92,7 +99,7 @@ Os binários deste release são builds de teste (`--dev`), com contas simuladas.
 | macOS Intel | `apex-darwin-x64` |
 | Linux x64 | `apex-linux-x64` |
 | Linux ARM64 | `apex-linux-arm64` |
-| npm tarball | `apex-cli-backend-0.1.1.tgz` |
+| npm tarball | `apex-cli-backend-0.1.2.tgz` |
 | Verificação | `SHA256SUMS` |
 
 Links em [Releases](https://github.com/LckOFc/apex-cli-backend/releases).
@@ -109,14 +116,14 @@ Ou sem registry:
 
 ```bash
 # npm 12 bloqueia URL remota por padrão: baixe e instale do arquivo
-curl -fL -o apex-cli-backend-0.1.1.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
-npm install -g ./apex-cli-backend-0.1.1.tgz
+curl -fL -o apex-cli-backend-0.1.2.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.2/apex-cli-backend-0.1.2.tgz
+npm install -g ./apex-cli-backend-0.1.2.tgz
 ```
 
 Se preferir a URL direta, o npm 12 exige `--allow-remote=all`:
 
 ```bash
-npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
+npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.2/apex-cli-backend-0.1.2.tgz
 ```
 
 ## Verificar integridade
