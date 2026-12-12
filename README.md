@@ -108,7 +108,15 @@ npm install -g apex-cli-backend
 Ou sem registry:
 
 ```bash
-npm install -g https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
+# npm 12 bloqueia URL remota por padrão: baixe e instale do arquivo
+curl -fL -o apex-cli-backend-0.1.1.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
+npm install -g ./apex-cli-backend-0.1.1.tgz
+```
+
+Se preferir a URL direta, o npm 12 exige `--allow-remote=all`:
+
+```bash
+npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
 ```
 
 ## Verificar integridade
