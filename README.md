@@ -29,6 +29,20 @@ Se o comando não aparecer na mesma sessão do terminal:
 - Windows: feche e abra o PowerShell de novo, ou rode `%LOCALAPPDATA%\apex\bin\apex.exe`
 - macOS/Linux: abra um terminal novo, ou rode `~/.local/bin/apex`
 
+## Manutenção
+
+```bash
+apex status --json      # versão, instalação, conta e providers
+apex update --check     # vê se há versão nova
+apex update             # baixa, confere o SHA256 e troca o binário
+apex uninstall          # remove o binário
+apex uninstall --purge  # remove também a configuração (pede --yes)
+apex connect env --host https://seu-servidor --key apx-...   # grava ~/.config/apex/env.sh
+```
+
+O `apex connect env` escreve `OPENAI_BASE_URL`/`OPENAI_API_KEY` para qualquer cliente
+OpenAI-compatible; ele faz backup do arquivo antes, tem `--dry-run` e `--uninstall`.
+
 ## Provider
 
 Crie `providers.json` na pasta do APEX:
@@ -78,7 +92,7 @@ Os binários deste release são builds de teste (`--dev`), com contas simuladas.
 | macOS Intel | `apex-darwin-x64` |
 | Linux x64 | `apex-linux-x64` |
 | Linux ARM64 | `apex-linux-arm64` |
-| npm tarball | `apex-cli-backend-0.1.0.tgz` |
+| npm tarball | `apex-cli-backend-0.1.1.tgz` |
 | Verificação | `SHA256SUMS` |
 
 Links em [Releases](https://github.com/LckOFc/apex-cli-backend/releases).
@@ -94,7 +108,7 @@ npm install -g apex-cli-backend
 Ou sem registry:
 
 ```bash
-npm install -g https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.0/apex-cli-backend-0.1.0.tgz
+npm install -g https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.1/apex-cli-backend-0.1.1.tgz
 ```
 
 ## Verificar integridade
