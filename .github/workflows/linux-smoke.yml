@@ -1,0 +1,9 @@
+name: Linux actions check
+on:
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: hello
+        run: echo "actions-ok"
