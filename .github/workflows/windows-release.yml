@@ -1,0 +1,19 @@
+name: Windows release smoke
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Download release exe
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/LckOFc/apex-cli-backend/releases/download/v0.2.0/apex-windows-x64.exe" -OutFile apex.exe
+          Get-FileHash .\apex.exe -Algorithm SHA256
+      - name: Run version
+        shell: pwsh
+        run: |
+          .\apex.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" }
