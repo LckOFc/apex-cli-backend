@@ -1,145 +1,200 @@
 # APEX CLI
 
-Agente de código no terminal. Este repositório distribui o **binário standalone** (sem Node, sem npm) e o **tarball** do APEX CLI.
+Agente de código no terminal (TUI em Ink) que fala com qualquer servidor compatível com a API da OpenAI: ChatBridge, Ollama, LM Studio, vLLM, OpenRouter, OpenAI ou um gateway próprio.
 
-## Instalar em um comando
+Este pacote é o **cliente**: ele instala a interface e o motor de ferramentas. O modelo e as chaves ficam onde o provider roda — você pode apontar o CLI de outro PC para um ChatBridge na sua máquina e não precisa copiar o harness inteiro para o PC de destino.
 
-### Windows (PowerShell)
+## Requisitos
 
-```powershell
-irm https://raw.githubusercontent.com/LckOFc/apex-cli-backend/main/install.ps1 | iex
+- Node.js **22 ou superior** (o pacote já traz Ink, React e o catálogo embutidos; não precisa de Bun).
+
+## Instalar
+
+```bash
+npm install -g apex-cli-backend
+apex
 ```
 
-### macOS / Linux
+O comando instalado é `apex`. Para testar sem instalar:
+
+```bash
+npx apex-cli-backend
+```
+
+Na primeira execução o APEX cria a pasta de configuração e escreve os harnesses (Light, Hard, Max). Sem `APEX_ACCOUNT_URL` definido, as contas são simuladas (locais): crie uma conta na tela inicial e escolha o modo.
+
+## Binário standalone (sem Node)
+
+macOS / Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LckOFc/apex-cli-backend/main/install.sh | bash
 ```
 
-O instalador detecta o SO/arquitetura, baixa o binário do release, confere o SHA256 e coloca o comando `apex` no PATH do usuário.
+Windows (PowerShell):
 
-## Abrir a CLI
-
-```bash
-apex
+```powershell
+irm https://raw.githubusercontent.com/LckOFc/apex-cli-backend/main/install.ps1 | iex
 ```
 
-Se o comando não aparecer na mesma sessão do terminal:
+O instalador baixa o binário do GitHub Release, confere o SHA-256 contra o `SHA256SUMS` do mesmo release, instala via staging com backup do binário anterior (`.bak`) e valida `--version` antes de concluir. Variáveis: `APEX_VERSION` (tag; padrão `latest`) e `APEX_INSTALL_DIR` (padrão `~/.local/bin` no macOS/Linux e `%LOCALAPPDATA%\apex\bin` no Windows).
 
-- Windows: feche e abra o PowerShell de novo, ou rode `%LOCALAPPDATA%\apex\bin\apex.exe`
-- macOS/Linux: abra um terminal novo, ou rode `~/.local/bin/apex`
+- `apex update` atualiza o binário standalone (consulta o release, baixa pelo tag, confere o SHA-256 do mesmo tag e executa `--version` no binário baixado antes de trocar); `apex update --check` só mostra as versões. Instalação via npm atualiza com `npm i -g apex-cli-backend@latest`.
+- `apex uninstall` remove o binário; `apex uninstall --purge --yes` remove também a pasta de configuração.
+- `scripts/install-update-task.sh` (macOS/Linux) e `scripts/install-update-task.ps1` (Windows) agendam `apex update` diariamente. No Windows, `-ApexPath` aponta para uma instalação fora do padrão e `-Uninstall` remove a tarefa.
+- No Windows, o update usa um worker PowerShell que espera o processo fechar (máximo 2 minutos), reconfere o SHA-256 do staging, troca o `.exe`, valida `--version` e restaura `.bak-<versão>` em falha; staging e script temporário são removidos. O instalador não altera o PATH quando o download ou a validação falha.
 
-## Manutenção
+Os binários não têm assinatura criptográfica: a integridade vem do SHA-256 publicado no mesmo release do GitHub. Para atualização automática em máquina sensível, prefira `apex update` manual e confira o hash.
 
-```bash
-apex status --json      # versão, instalação, conta e providers
-apex update --check     # vê se há versão nova
-apex update             # baixa, confere o SHA256 e troca o binário
-apex uninstall          # remove o binário
-apex uninstall --purge  # remove também a configuração (pede --yes)
-apex connect env --host https://seu-servidor --key apx-...   # grava ~/.config/apex/env.sh
-apex keys issue --email user@x --product apex-cli --modes light,hard --days 30 [--activate]
-apex keys list
-apex keys revoke <id>
-apex admin accounts
-apex admin activate --email user@x --modes light,hard,max
-apex admin modes --email user@x --modes light   # define exatamente; modes vazio bloqueia
-apex activate APX-XXXX-XXXX-XXXX               # resgata o código gerado no dashboard
-```
+## Onde ficam os arquivos
 
-`apex keys issue`, `apex admin` e `apex keys admin-list` exigem `APEX_ADMIN_TOKEN` no
-servidor e no cliente. A chave `apx_...` aparece uma vez, é guardada por hash, tem
-produto, modos, validade e revogação. O `apex keys list` mostra só o prefixo e os
-metadados.
+| Sistema | Pasta |
+|---|---|
+| Windows | `%APPDATA%\apex` |
+| macOS / Linux | `~/.config/apex` (ou `$XDG_CONFIG_HOME/apex`) |
+| Qualquer um | `APEX_HOME` sobrescreve a pasta |
 
-Não há checkout: a conta nasce sem nenhum produto e o dono ativa em `apex admin
-activate` (ou emite a chave com `--activate`). O `--modes` vazio no `apex admin modes`
-bloqueia tudo de novo.
+| Arquivo | O que é |
+|---|---|
+| `config.json` | tema e effort salvos |
+| `providers.json` | providers e a rota de cada modo (light/hard/max) |
+| `credentials.json` | chaves conectadas pelo `/connect` (modo 0600; nunca vai no providers.json) |
+| `account.json` | sessão da conta (nunca guarda a senha) |
+| `profiles/` | harness de cada modo (editável; o texto embutido vale se o arquivo não existir) |
 
-O `apex connect env` escreve `OPENAI_BASE_URL`/`OPENAI_API_KEY` para qualquer cliente
-OpenAI-compatible; ele faz backup do arquivo antes, tem `--dry-run` e `--uninstall`.
+## Apontar para um provider
 
-## Provider
-
-Crie `providers.json` na pasta do APEX:
-
-- Windows: `%APPDATA%\apex\providers.json`
-- macOS/Linux: `~/.config/apex/providers.json`
-
-Exemplo apontando para um ChatBridge na rede local:
+Crie `providers.json` na pasta acima. Cada modo (`light`, `hard`, `max`) usa um provider e um modelo:
 
 ```json
 {
   "providers": {
-    "chatbridge-lan": {
-      "name": "ChatBridge da minha maquina",
+    "meu-servidor": {
+      "name": "ChatBridge da minha máquina",
       "kind": "openai",
       "baseUrl": "http://192.168.0.10:8090/v1",
-      "models": [{"id": "nvidia/nemotron-3-ultra-550b-a55b", "context": 32000}]
+      "models": [{"id": "ds-coder-max", "context": 32000}]
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "kind": "openai",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "requiresKey": true,
+      "models": [{"id": "deepseek/deepseek-chat", "context": 64000}]
     }
   },
   "modes": {
-    "light": {"provider": "chatbridge-lan", "model": "nvidia/nemotron-3-ultra-550b-a55b"},
-    "hard":  {"provider": "chatbridge-lan", "model": "nvidia/nemotron-3-ultra-550b-a55b"},
-    "max":   {"provider": "chatbridge-lan", "model": "nvidia/nemotron-3-ultra-550b-a55b"}
+    "light": {"provider": "ollama", "model": "qwen2.5-coder:7b"},
+    "hard": {"provider": "meu-servidor", "model": "ds-coder-max"},
+    "max": {"provider": "openrouter", "model": "deepseek/deepseek-chat"}
   }
 }
 ```
 
-Chaves vão em variável de ambiente (`apiKeyEnv`) ou pelo `/connect` dentro da CLI; o `providers.json` nunca carrega chave.
+Regras de rede:
 
-## Conta neste build
+- `https://` em qualquer lugar.
+- `http://` só é aceito em `localhost`/`127.0.0.1` **quando há chave**. Para um provider na rede local sem chave (ChatBridge padrão), `http://IP:8090/v1` funciona; com chave, use um túnel https.
+- Chaves vão em variáveis de ambiente (`apiKeyEnv`) ou pelo `/connect <id>` dentro do APEX; o `providers.json` não aceita chave.
+- `providers.example.json` (neste pacote) tem um exemplo copiável.
 
-Os binários deste release são builds de teste (`--dev`), com contas simuladas. Na primeira execução, entre com `max@apex.test` / `apex-max` ou crie uma conta local. Conta criada nasce **bloqueada**; no servidor de referência o dono ativa com `APEX_ADMIN_TOKEN=... apex admin activate --email ... --modes ...`. Para distribuição com contas reais, gere com `--account-url https://seu-servidor`.
+## Login pelo navegador (código)
 
-## O que vem junto
-
-- TUI completa, sessão, permissões e ferramentas locais: `read_file`, `write_file`, `edit_file`, `bash`, `glob`, `grep`, `skill`, `todo_write`.
-- Harness Light/Hard/Max embutido no binário.
-- Não inclui as 110 skills do Apex. Para habilitar, copie as raízes de skills e defina `APEX_SKILL_ROOTS`.
-
-## Assets do release
-
-| Alvo | Asset |
-|---|---|
-| Windows x64 | `apex-windows-x64.exe` |
-| Windows ARM64 | `apex-windows-arm64.exe` |
-| macOS Apple Silicon | `apex-darwin-arm64` |
-| macOS Intel | `apex-darwin-x64` |
-| Linux x64 | `apex-linux-x64` |
-| Linux ARM64 | `apex-linux-arm64` |
-| npm tarball | `apex-cli-backend-0.1.4.tgz` |
-| Verificação | `SHA256SUMS` |
-
-Links em [Releases](https://github.com/LckOFc/apex-cli-backend/releases).
-
-## npm
-
-Depois que o registry estiver liberado:
+O CLI pode entrar na conta por device authorization, sem digitar senha no terminal:
 
 ```bash
-npm install -g apex-cli-backend
+apex login
+# ou: apex login --host https://apexia.live
 ```
 
-Ou sem registry:
+1. O CLI mostra `Código: XXXX-XXXX` e abre `https://.../autorizar.html?codigo=...`.
+2. Você entra na conta no site e autoriza o computador.
+3. O CLI faz polling em `/auth/cli/poll`, recebe a sessão e salva em `account.json`.
+4. Depois rode `apex`; ele entra no Max se a conta liberar Max.
+
+`apex login --no-open` só imprime a URL; `--host` escolhe o servidor. O fluxo é o mesmo do botão de login do terminal no site novo; o antigo `apex --ativar <chave>` continua funcionando para chave de compra.
+
+## Abrir direto no Max
+
+O CLI abre direto no modo **Max** quando a conta salva libera Max; se não liberar, mostra a tela inicial normal.
+
+Ordem de escolha: `--mode` > `APEX_DEFAULT_MODE` > `config.json` (`defaultMode`) > `max`.
+
+```powershell
+apex                      # abre em Max se a conta tiver Max
+apex --mode hard          # abre direto em Hard (se liberado)
+$env:APEX_DEFAULT_MODE="max"; apex
+```
+
+Para fixar no config:
+
+```json
+{"defaultMode": "max"}
+```
+
+## Anexos (print e arquivo)
+
+Dentro da TUI, use:
+
+```text
+/anexar print.png
+/anexar "C:\Users\voce\Desktop\print.png"
+/anexar README.md
+```
+
+Também funciona arrastar/soltar uma imagem no terminal: o caminho colado vira anexo automaticamente.
+
+- Imagens: PNG, JPG/JPEG, WEBP e GIF até 10 MB. Vão como `image_url` (data URL) no formato OpenAI; o modelo precisa aceitar visão.
+- Arquivos de texto: até 1 MB; entram no prompt com o nome do arquivo.
+- PDF não é aceito; exporte o print como PNG/JPG.
+- No composer aparecem os chips numerados. Use `/desanexar 1` para remover um, ou `/limpar-anexos` para limpar todos.
+- O anexo acompanha o próximo pedido; o histórico mostra os nomes enviados.
+
+## Harness remoto (ajuste em tempo real)
+
+O harness/profile pode ficar no servidor e ser atualizado sem rebuildar o exe:
+
+```powershell
+$env:APEX_HARNESS_URL="https://apexia.live/cli-harness"   # ou http://104.234.1.11/cli-harness
+apex
+```
+
+- No boot, o CLI baixa `manifest.json` e os `.md` para `~/.config/apex/profiles` (ou `%APPDATA%\apex\profiles`).
+- Dentro do APEX, `/reload` baixa de novo e aplica no próximo turno.
+- O arquivo local vence o embutido; se o servidor cair, o embedded continua funcionando.
+- O padrão, quando `APEX_ACCOUNT_URL` está definido, é `<servidor>/cli-harness`.
+
+No VPS, edite:
+
+```text
+~/apex-server/apex-preview/site/cli-harness/max.md
+~/apex-server/apex-preview/site/cli-harness/hard.md
+~/apex-server/apex-preview/site/cli-harness/light.md
+```
+
+e rode `/reload` no CLI. Os tiers `*.compact.md`, `*.mid.md`, `*.mini.md` também são servidos.
+
+## Uso não interativo
+
+`-p` exige uma sessão salva — entre uma vez na TUI antes.
 
 ```bash
-# npm 12 bloqueia URL remota por padrão: baixe e instale do arquivo
-curl -fL -o apex-cli-backend-0.1.4.tgz https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.4/apex-cli-backend-0.1.4.tgz
-npm install -g ./apex-cli-backend-0.1.4.tgz
+apex -p "explique este erro" --mode hard
+cat erro.log | apex -p "o que quebrou?" --json
+apex -p "rode os testes" --yes
 ```
 
-Se preferir a URL direta, o npm 12 exige `--allow-remote=all`:
+`--json` emite um evento JSON por linha (para scripts e outros agentes).
 
-```bash
-npm install -g --allow-remote=all https://github.com/LckOFc/apex-cli-backend/releases/download/v0.1.4/apex-cli-backend-0.1.4.tgz
-```
+## Variáveis úteis
 
-## Verificar integridade
+`APEX_HOME`, `APEX_PROVIDERS`, `APEX_CREDENTIALS`, `APEX_ACCOUNT_FILE`, `APEX_BASE_URL`, `APEX_API_KEY`, `APEX_MODEL`, `APEX_TOOLS=0`, `APEX_SHELL`, `APEX_THEME`, `APEX_EFFORT`, `APEX_ACCOUNT_URL` (servidor de contas; ausente usa contas simuladas), `NO_COLOR`.
 
-```bash
-curl -fL https://github.com/LckOFc/apex-cli-backend/releases/latest/download/SHA256SUMS -o SHA256SUMS
-shasum -a 256 -c SHA256SUMS
-```
+`apex --help` lista as opções e variáveis.
 
-Os binários não são assinados; SmartScreen/Gatekeeper podem pedir confirmação. Antivírus às vezes marca binário Bun como suspeito (falso positivo) — confira o SHA256.
+## Limitações conhecidas
+
+- O pacote npm roda no Node; recursos do console do Windows que dependem de `bun:ffi` (captura de mouse no conhost) degradam para o comportamento padrão do terminal.
+- O executável `.exe` continua sendo gerado com `bun run build --account-url https://...` para distribuição com contas reais.
+- Para publicar uma nova versão: `npm version patch && npm publish` (o `prepack` refaz o bundle `bin/apex.js`; requer Bun na máquina de publicação).

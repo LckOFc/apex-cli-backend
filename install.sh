@@ -33,15 +33,21 @@ else
 fi
 
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+staged=""
+cleanup() {
+	rm -rf "$tmp"
+	if [ -n "$staged" ]; then rm -f "$staged"; fi
+}
+trap cleanup EXIT
 
 echo "Baixando ${asset} (${VERSION})..."
-curl -fL --retry 3 --progress-bar "${base}/${asset}" -o "${tmp}/${asset}"
-curl -fsSL "${base}/SHA256SUMS" -o "${tmp}/SHA256SUMS"
+curl -fL --proto '=https' --tlsv1.2 --retry 3 --progress-bar "${base}/${asset}" -o "${tmp}/${asset}"
+curl -fsSL --proto '=https' --tlsv1.2 "${base}/SHA256SUMS" -o "${tmp}/SHA256SUMS"
 
-expected="$(awk -v a="$asset" '$2 == a {print $1}' "${tmp}/SHA256SUMS")"
+# Aceita `<hash>  <asset>` e o formato binario `<hash> *<asset>`; exige hash de 64 hex.
+expected="$(awk -v a="$asset" '{n=$2; sub(/^\*/,"",n); if (n == a) {h=tolower($1); if (h ~ /^[0-9a-f]{64}$/) {print h; exit}}}' "${tmp}/SHA256SUMS")"
 if [ -z "$expected" ]; then
-	echo "SHA256SUMS nao contem ${asset}" >&2
+	echo "SHA256SUMS nao contem ${asset} (ou hash invalido)" >&2
 	exit 1
 fi
 if command -v sha256sum >/dev/null 2>&1; then
@@ -57,10 +63,27 @@ if [ "$expected" != "$actual" ]; then
 fi
 
 mkdir -p "$INSTALL_DIR"
-install -m 0755 "${tmp}/${asset}" "${INSTALL_DIR}/apex"
-if [ "$os" = "darwin" ]; then
-	xattr -d com.apple.quarantine "${INSTALL_DIR}/apex" 2>/dev/null || true
+target="${INSTALL_DIR}/apex"
+# Instala em staging no mesmo diretorio, guarda o binario anterior uma vez e troca por mv (atomico).
+staged="${INSTALL_DIR}/.apex.new.$$"
+install -m 0755 "${tmp}/${asset}" "$staged"
+if [ -f "$target" ] && [ ! -f "${target}.bak" ]; then
+	cp -p "$target" "${target}.bak"
 fi
+mv -f "$staged" "$target"
+staged=""
+if [ "$os" = "darwin" ]; then
+	xattr -d com.apple.quarantine "$target" 2>/dev/null || true
+fi
+reported="$("$target" --version 2>/dev/null || true)"
+case "$reported" in
+	[0-9]*.[0-9]*) ;;
+	*)
+		echo "binario instalado nao respondeu --version; restaurando backup" >&2
+		if [ -f "${target}.bak" ]; then mv -f "${target}.bak" "$target"; else rm -f "$target"; fi
+		exit 1
+		;;
+esac
 
 echo
 echo "Instalado em ${INSTALL_DIR}/apex"
